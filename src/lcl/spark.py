@@ -10,9 +10,21 @@ ICEBERG_VERSION = os.environ.get("LCL_ICEBERG_VERSION", "1.7.1")
 ICEBERG_PACKAGE = f"org.apache.iceberg:iceberg-spark-runtime-{SPARK_VERSION}_2.12:{ICEBERG_VERSION}"
 
 
+def _ensure_java() -> None:
+    """Homebrew's openjdk@17 is keg-only (not on PATH); use it when JAVA_HOME is unset."""
+    if os.environ.get("JAVA_HOME"):
+        return
+    for cand in ("/opt/homebrew/opt/openjdk@17", "/usr/local/opt/openjdk@17"):
+        if os.path.isdir(cand):
+            os.environ["JAVA_HOME"] = cand
+            os.environ["PATH"] = f"{cand}/bin:{os.environ.get('PATH', '')}"
+            return
+
+
 def get_spark(app: str = "lakehouse-cost-lab", cores: str | None = None, memory: str | None = None):
     from pyspark.sql import SparkSession
 
+    _ensure_java()
     cores = cores or os.environ.get("LCL_SPARK_CORES", "*")
     memory = memory or os.environ.get("LCL_SPARK_MEMORY", "8g")
     config.WAREHOUSE_DIR.mkdir(parents=True, exist_ok=True)
