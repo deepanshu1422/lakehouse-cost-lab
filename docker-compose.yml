@@ -49,6 +49,7 @@ services:
         airflow users create --role Admin --username admin --password admin \
           --firstname lab --lastname admin --email admin@example.com || true
         airflow pools set spark 1 "one local-mode Spark JVM at a time"
+        chown -R 50000:0 /opt/lcl-data /opt/airflow/logs   # again: the commands above ran as root
     user: "0:0"
     restart: "no"
 
