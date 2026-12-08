@@ -36,13 +36,6 @@ def _on_sla_miss(dag, task_list, blocking_task_list, slas, blocking_tis) -> None
     log.warning("SLA missed in %s: %s (blocked by %s)", dag.dag_id, task_list, blocking_task_list)
 
 
-def _generate(rows: int, days: int, seed: int, **_) -> dict:
-    from lcl.generate import GenSpec, generate
-    m = generate(GenSpec(rows=int(rows), days=int(days), seed=int(seed)))
-    log.info("raw zone: %s files, %.2f GB", m["files"], m["raw_bytes"] / 1e9)
-    return {"files": m["files"], "raw_bytes": m["raw_bytes"]}  # small XCom only
-
-
 def _report(**_) -> dict:
     from lcl.report import main
     main()
@@ -80,10 +73,11 @@ with DAG(
     tags=["lakehouse", "iceberg", "cost"],
     doc_md=__doc__,
 ) as dag:
-    generate = PythonOperator(
+    # BashOperator, not PythonOperator: the generator uses a process pool, and
+    # Airflow task processes are daemonic (they may not fork pool workers).
+    generate = BashOperator(
         task_id="generate_raw",
-        python_callable=_generate,
-        op_kwargs={"rows": "{{ params.rows }}", "days": "{{ params.days }}", "seed": "{{ params.seed }}"},
+        bash_command=f"{LCL} generate --rows {{{{ params.rows }}}} --days {{{{ params.days }}}} --seed {{{{ params.seed }}}}",
     )
 
     force = "{{ '--force' if params.force else '' }}"
