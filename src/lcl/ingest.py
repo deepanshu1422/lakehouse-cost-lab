@@ -113,6 +113,7 @@ def read_raw(spark, raw_dir: Path | None = None):
     raw = Path(raw_dir or config.RAW_DIR)
     return (
         spark.read.option("header", True)
+        .option("escape", '"')  # RFC 4180: quotes inside fields are doubled
         .option("timestampFormat", "yyyy-MM-dd HH:mm:ss[.SSSSSS]")
         .schema(EVENTS_SCHEMA)
         .csv(str(raw / "events"))
