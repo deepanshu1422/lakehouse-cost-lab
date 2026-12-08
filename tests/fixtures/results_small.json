@@ -1,0 +1,211 @@
+{
+ "_note": "synthetic fixture for unit tests, not measured data",
+ "baseline": "naive_snappy",
+ "layouts": [
+  {
+   "name": "naive_snappy",
+   "title": "naive_snappy",
+   "description": "",
+   "config": {
+    "distribution": "random"
+   },
+   "stats": {
+    "data_bytes": 1000,
+    "data_files": 10
+   },
+   "storage_saved_pct": 0.0,
+   "compression_ratio_vs_raw_csv": 1,
+   "write_seconds": 60,
+   "rewrite_seconds": null,
+   "speedup": {},
+   "extrapolation_1pb": {},
+   "latency": {
+    "spark": {
+     "q1": 900,
+     "q2": 300,
+     "q3": 1500,
+     "q4": 1200,
+     "q5": 700
+    },
+    "duckdb": {
+     "q1": 800,
+     "q2": 100,
+     "q3": 700,
+     "q4": 650,
+     "q5": 300
+    }
+   }
+  },
+  {
+   "name": "zstd",
+   "title": "zstd",
+   "description": "",
+   "config": {
+    "distribution": "random"
+   },
+   "stats": {
+    "data_bytes": 800,
+    "data_files": 10
+   },
+   "storage_saved_pct": 20.0,
+   "compression_ratio_vs_raw_csv": 1,
+   "write_seconds": 62,
+   "rewrite_seconds": null,
+   "speedup": {},
+   "extrapolation_1pb": {},
+   "latency": {
+    "spark": {
+     "q1": 880,
+     "q2": 290,
+     "q3": 1450,
+     "q4": 1180,
+     "q5": 690
+    },
+    "duckdb": {
+     "q1": 780,
+     "q2": 110,
+     "q3": 720,
+     "q4": 640,
+     "q5": 310
+    }
+   }
+  },
+  {
+   "name": "zstd_tuned",
+   "title": "zstd_tuned",
+   "description": "",
+   "config": {
+    "distribution": "hash"
+   },
+   "stats": {
+    "data_bytes": 500,
+    "data_files": 10
+   },
+   "storage_saved_pct": 50.0,
+   "compression_ratio_vs_raw_csv": 1,
+   "write_seconds": 30,
+   "rewrite_seconds": null,
+   "speedup": {},
+   "extrapolation_1pb": {},
+   "latency": {
+    "spark": {
+     "q1": 300,
+     "q2": 120,
+     "q3": 500,
+     "q4": 450,
+     "q5": 260
+    },
+    "duckdb": {
+     "q1": 60,
+     "q2": 20,
+     "q3": 150,
+     "q4": 170,
+     "q5": 40
+    }
+   }
+  },
+  {
+   "name": "zstd_sorted",
+   "title": "zstd_sorted",
+   "description": "",
+   "config": {
+    "distribution": "hash"
+   },
+   "stats": {
+    "data_bytes": 450,
+    "data_files": 10
+   },
+   "storage_saved_pct": 55.0,
+   "compression_ratio_vs_raw_csv": 1,
+   "write_seconds": 40,
+   "rewrite_seconds": null,
+   "speedup": {},
+   "extrapolation_1pb": {},
+   "latency": {
+    "spark": {
+     "q1": 120,
+     "q2": 100,
+     "q3": 505,
+     "q4": 460,
+     "q5": 230
+    },
+    "duckdb": {
+     "q1": 12,
+     "q2": 18,
+     "q3": 153,
+     "q4": 172,
+     "q5": 35
+    }
+   }
+  },
+  {
+   "name": "compacted",
+   "title": "compacted",
+   "description": "",
+   "config": {
+    "distribution": "random"
+   },
+   "stats": {
+    "data_bytes": 460,
+    "data_files": 10
+   },
+   "storage_saved_pct": 54.0,
+   "compression_ratio_vs_raw_csv": 1,
+   "write_seconds": 60,
+   "rewrite_seconds": 30,
+   "speedup": {},
+   "extrapolation_1pb": {},
+   "latency": {
+    "spark": {
+     "q1": 130,
+     "q2": 105,
+     "q3": 510,
+     "q4": 465,
+     "q5": 235
+    },
+    "duckdb": {
+     "q1": 14,
+     "q2": 19,
+     "q3": 156,
+     "q4": 175,
+     "q5": 36
+    }
+   }
+  },
+  {
+   "name": "zorder",
+   "title": "zorder",
+   "description": "",
+   "config": {
+    "distribution": "random"
+   },
+   "stats": {
+    "data_bytes": 470,
+    "data_files": 10
+   },
+   "storage_saved_pct": 53.0,
+   "compression_ratio_vs_raw_csv": 1,
+   "write_seconds": 60,
+   "rewrite_seconds": 35,
+   "speedup": {},
+   "extrapolation_1pb": {},
+   "latency": {
+    "spark": {
+     "q1": 170,
+     "q2": 95,
+     "q3": 540,
+     "q4": 480,
+     "q5": 250
+    },
+    "duckdb": {
+     "q1": 25,
+     "q2": 15,
+     "q3": 170,
+     "q4": 180,
+     "q5": 38
+    }
+   }
+  }
+ ],
+ "queries": []
+}
