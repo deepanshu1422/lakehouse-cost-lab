@@ -44,6 +44,7 @@ services:
       - -c
       - |
         set -e
+        chown -R 50000:0 /opt/lcl-data /opt/airflow/logs   # named volumes start root-owned
         airflow db migrate
         airflow users create --role Admin --username admin --password admin \
           --firstname lab --lastname admin --email admin@example.com || true
