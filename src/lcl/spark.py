@@ -29,6 +29,7 @@ def get_spark(app: str = "lakehouse-cost-lab", cores: str | None = None, memory:
         .config("spark.sql.shuffle.partitions", os.environ.get("LCL_SHUFFLE_PARTITIONS", "64"))
         .config("spark.sql.adaptive.enabled", "true")
         .config("spark.ui.enabled", "false")
+        .config("spark.appStateStore.asyncTracking.enable", "false")
         .config("spark.driver.extraJavaOptions", "-XX:+UseG1GC")
     )
     spark = builder.getOrCreate()
