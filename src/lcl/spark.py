@@ -32,7 +32,6 @@ def get_spark(app: str = "lakehouse-cost-lab", cores: str | None = None, memory:
         SparkSession.builder.appName(app)
         .master(f"local[{cores}]")
         .config("spark.driver.memory", memory)
-        .config("spark.jars.packages", ICEBERG_PACKAGE)
         .config("spark.sql.extensions", "org.apache.iceberg.spark.extensions.IcebergSparkSessionExtensions")
         .config(f"spark.sql.catalog.{config.CATALOG}", "org.apache.iceberg.spark.SparkCatalog")
         .config(f"spark.sql.catalog.{config.CATALOG}.type", "hadoop")
@@ -50,6 +49,8 @@ def get_spark(app: str = "lakehouse-cost-lab", cores: str | None = None, memory:
                 os.environ.get("LCL_ICEBERG_VECTORIZATION", "false"))
         .config("spark.driver.extraJavaOptions", "-XX:+UseG1GC")
     )
+    jar = os.environ.get("LCL_ICEBERG_JAR")  # pre-downloaded (Docker image); else fetch from Maven
+    builder = builder.config("spark.jars", jar) if jar else builder.config("spark.jars.packages", ICEBERG_PACKAGE)
     spark = builder.getOrCreate()
     spark.sparkContext.setLogLevel("WARN")
     return spark
