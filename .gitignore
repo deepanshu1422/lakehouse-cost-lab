@@ -1,0 +1,12 @@
+.venv/
+data/
+__pycache__/
+*.egg-info/
+.pytest_cache/
+web/node_modules/
+web/dist/
+spark-warehouse/
+metastore_db/
+derby.log
+.DS_Store
+logs/
