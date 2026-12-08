@@ -1,0 +1,1243 @@
+{
+  "generated_at": "2026-12-08T12:25:55+00:00",
+  "dataset": {
+    "rows": 25000000,
+    "days": 30,
+    "seed": 7,
+    "chunk_rows": 1000000,
+    "raw_csv_bytes": 5283614204,
+    "raw_files": 25,
+    "generate_seconds": 4.8
+  },
+  "environment": {
+    "platform": "macOS-27.0-arm64-arm-64bit",
+    "machine": "arm64",
+    "python": "3.12.16",
+    "cpus": 12,
+    "memory_gb": 25.8,
+    "pyspark": "3.5.5",
+    "duckdb": "2.0.1",
+    "pyarrow": "26.0.1",
+    "iceberg": "1.7.1",
+    "java": "openjdk version \"17.0.21.0.3\" 2026-10-24"
+  },
+  "baseline": "naive_snappy",
+  "queries": [
+    {
+      "id": "q1",
+      "name": "Point filter: one tenant",
+      "profile": "point",
+      "description": "All events of one mid-sized tenant (count, revenue, distinct users).",
+      "spark_sql": "SELECT count(*) AS events, round(sum(revenue), 2) AS revenue, count(DISTINCT user_id) AS users\nFROM {events} WHERE tenant_id = 'tenant_0042'",
+      "duckdb_sql": "SELECT count(*) AS events, round(sum(revenue), 2) AS revenue, count(DISTINCT user_id) AS users\nFROM {events} WHERE tenant_id = 'tenant_0042'"
+    },
+    {
+      "id": "q2",
+      "name": "Time range: 6 hours",
+      "profile": "range",
+      "description": "Events in a 6-hour window on one day, grouped by event type.",
+      "spark_sql": "SELECT event_type, count(*) AS n, round(avg(latency_ms), 3) AS avg_latency_ms\nFROM {events}\nWHERE event_ts >= TIMESTAMP '2026-10-15 12:00:00' AND event_ts < TIMESTAMP '2026-10-15 18:00:00'\nGROUP BY event_type ORDER BY event_type",
+      "duckdb_sql": "SELECT event_type, count(*) AS n, round(avg(latency_ms), 3) AS avg_latency_ms\nFROM {events}\nWHERE event_ts >= TIMESTAMP '2026-10-15 12:00:00' AND event_ts < TIMESTAMP '2026-10-15 18:00:00'\nGROUP BY event_type ORDER BY event_type"
+    },
+    {
+      "id": "q3",
+      "name": "Full aggregate by country",
+      "profile": "scan",
+      "description": "Scan every row: count, revenue and average duration per country.",
+      "spark_sql": "SELECT country, count(*) AS n, round(sum(revenue), 2) AS revenue, round(avg(duration_ms), 3) AS avg_duration_ms\nFROM {events} GROUP BY country ORDER BY country",
+      "duckdb_sql": "SELECT country, count(*) AS n, round(sum(revenue), 2) AS revenue, round(avg(duration_ms), 3) AS avg_duration_ms\nFROM {events} GROUP BY country ORDER BY country"
+    },
+    {
+      "id": "q4",
+      "name": "Top-N over JSON payload",
+      "profile": "topn",
+      "description": "Top 20 page paths by purchases, parsing the JSON payload column.",
+      "spark_sql": "SELECT get_json_object(payload, '$.path') AS path, count(*) AS purchases, round(sum(revenue), 2) AS revenue\nFROM {events} WHERE event_type = 'purchase'\nGROUP BY 1 ORDER BY purchases DESC, path LIMIT 20",
+      "duckdb_sql": "SELECT json_extract_string(payload, '$.path') AS path, count(*) AS purchases, round(sum(revenue), 2) AS revenue\nFROM {events} WHERE event_type = 'purchase'\nGROUP BY 1 ORDER BY purchases DESC, path LIMIT 20"
+    },
+    {
+      "id": "q5",
+      "name": "Join with tenant dimension",
+      "profile": "join",
+      "description": "Last 7 days of events joined to the tenant table, enterprise plans only.",
+      "spark_sql": "SELECT d.plan, d.region, count(*) AS events, round(sum(e.revenue), 2) AS revenue\nFROM {events} e JOIN {dim} d ON e.tenant_id = d.tenant_id\nWHERE e.event_ts >= TIMESTAMP '2026-10-24 00:00:00' AND d.plan = 'enterprise'\nGROUP BY d.plan, d.region ORDER BY d.plan, d.region",
+      "duckdb_sql": "SELECT d.plan, d.region, count(*) AS events, round(sum(e.revenue), 2) AS revenue\nFROM {events} e JOIN {dim} d ON e.tenant_id = d.tenant_id\nWHERE e.event_ts >= TIMESTAMP '2026-10-24 00:00:00' AND d.plan = 'enterprise'\nGROUP BY d.plan, d.region ORDER BY d.plan, d.region"
+    }
+  ],
+  "benchmark": {
+    "repeats": 5,
+    "warmup_runs": 1,
+    "statistic": "median",
+    "engines": {
+      "spark": {
+        "source": "Iceberg SparkCatalog (hadoop)",
+        "results_identical_across_layouts": {
+          "q1": true,
+          "q2": true,
+          "q3": true,
+          "q4": true,
+          "q5": true
+        }
+      },
+      "duckdb": {
+        "source": "iceberg_scan",
+        "results_identical_across_layouts": {
+          "q1": true,
+          "q2": true,
+          "q3": true,
+          "q4": true,
+          "q5": true
+        }
+      }
+    },
+    "raw": {
+      "spark": {
+        "naive_snappy": {
+          "q1": {
+            "median_ms": 2459.8,
+            "samples_ms": [
+              2942.5,
+              2695.8,
+              2418.8,
+              2412.3,
+              2459.8
+            ],
+            "digest": "84cd3875686d"
+          },
+          "q2": {
+            "median_ms": 140.0,
+            "samples_ms": [
+              150.4,
+              139.9,
+              136.7,
+              140.0,
+              143.1
+            ],
+            "digest": "7ced8c09ea40"
+          },
+          "q3": {
+            "median_ms": 2834.6,
+            "samples_ms": [
+              2639.0,
+              2730.6,
+              2834.6,
+              2929.2,
+              3161.2
+            ],
+            "digest": "78478a8e20b0"
+          },
+          "q4": {
+            "median_ms": 4199.7,
+            "samples_ms": [
+              4275.5,
+              4179.5,
+              4199.7,
+              4115.7,
+              4251.2
+            ],
+            "digest": "86c9662dfd85"
+          },
+          "q5": {
+            "median_ms": 524.9,
+            "samples_ms": [
+              550.8,
+              620.4,
+              524.9,
+              513.1,
+              484.4
+            ],
+            "digest": "b2b06ff6ca3a"
+          }
+        },
+        "zstd": {
+          "q1": {
+            "median_ms": 3176.3,
+            "samples_ms": [
+              3176.3,
+              3118.9,
+              3131.8,
+              3184.0,
+              3275.3
+            ],
+            "digest": "84cd3875686d"
+          },
+          "q2": {
+            "median_ms": 117.0,
+            "samples_ms": [
+              112.5,
+              117.0,
+              114.3,
+              121.5,
+              119.6
+            ],
+            "digest": "7ced8c09ea40"
+          },
+          "q3": {
+            "median_ms": 3516.1,
+            "samples_ms": [
+              3399.3,
+              3659.2,
+              3401.7,
+              3552.1,
+              3516.1
+            ],
+            "digest": "78478a8e20b0"
+          },
+          "q4": {
+            "median_ms": 5034.7,
+            "samples_ms": [
+              4781.2,
+              5131.4,
+              5034.7,
+              4790.7,
+              5828.4
+            ],
+            "digest": "86c9662dfd85"
+          },
+          "q5": {
+            "median_ms": 544.3,
+            "samples_ms": [
+              2546.7,
+              585.7,
+              534.7,
+              544.3,
+              531.0
+            ],
+            "digest": "b2b06ff6ca3a"
+          }
+        },
+        "zstd_tuned": {
+          "q1": {
+            "median_ms": 426.1,
+            "samples_ms": [
+              442.7,
+              421.1,
+              459.4,
+              424.6,
+              426.1
+            ],
+            "digest": "84cd3875686d"
+          },
+          "q2": {
+            "median_ms": 75.1,
+            "samples_ms": [
+              73.7,
+              75.1,
+              76.5,
+              73.3,
+              86.7
+            ],
+            "digest": "7ced8c09ea40"
+          },
+          "q3": {
+            "median_ms": 415.4,
+            "samples_ms": [
+              415.4,
+              412.8,
+              410.1,
+              444.2,
+              420.4
+            ],
+            "digest": "78478a8e20b0"
+          },
+          "q4": {
+            "median_ms": 599.2,
+            "samples_ms": [
+              781.4,
+              566.7,
+              607.9,
+              579.4,
+              599.2
+            ],
+            "digest": "86c9662dfd85"
+          },
+          "q5": {
+            "median_ms": 263.0,
+            "samples_ms": [
+              266.6,
+              284.7,
+              263.0,
+              241.3,
+              241.1
+            ],
+            "digest": "b2b06ff6ca3a"
+          }
+        },
+        "zstd_sorted": {
+          "q1": {
+            "median_ms": 216.1,
+            "samples_ms": [
+              225.2,
+              210.7,
+              200.7,
+              216.1,
+              225.1
+            ],
+            "digest": "84cd3875686d"
+          },
+          "q2": {
+            "median_ms": 75.8,
+            "samples_ms": [
+              77.8,
+              74.0,
+              74.8,
+              75.8,
+              76.7
+            ],
+            "digest": "7ced8c09ea40"
+          },
+          "q3": {
+            "median_ms": 415.3,
+            "samples_ms": [
+              415.3,
+              425.9,
+              433.8,
+              410.9,
+              404.8
+            ],
+            "digest": "78478a8e20b0"
+          },
+          "q4": {
+            "median_ms": 576.6,
+            "samples_ms": [
+              584.8,
+              576.6,
+              577.5,
+              567.5,
+              564.4
+            ],
+            "digest": "86c9662dfd85"
+          },
+          "q5": {
+            "median_ms": 305.7,
+            "samples_ms": [
+              287.7,
+              298.6,
+              399.2,
+              311.1,
+              305.7
+            ],
+            "digest": "b2b06ff6ca3a"
+          }
+        },
+        "compacted": {
+          "q1": {
+            "median_ms": 272.2,
+            "samples_ms": [
+              281.8,
+              278.7,
+              264.7,
+              272.2,
+              261.3
+            ],
+            "digest": "84cd3875686d"
+          },
+          "q2": {
+            "median_ms": 113.6,
+            "samples_ms": [
+              113.6,
+              127.4,
+              123.5,
+              105.9,
+              109.9
+            ],
+            "digest": "7ced8c09ea40"
+          },
+          "q3": {
+            "median_ms": 626.8,
+            "samples_ms": [
+              626.8,
+              594.1,
+              651.3,
+              607.1,
+              642.2
+            ],
+            "digest": "78478a8e20b0"
+          },
+          "q4": {
+            "median_ms": 822.0,
+            "samples_ms": [
+              834.4,
+              822.0,
+              831.1,
+              784.5,
+              750.5
+            ],
+            "digest": "86c9662dfd85"
+          },
+          "q5": {
+            "median_ms": 279.5,
+            "samples_ms": [
+              313.7,
+              296.0,
+              278.5,
+              279.5,
+              275.7
+            ],
+            "digest": "b2b06ff6ca3a"
+          }
+        },
+        "zorder": {
+          "q1": {
+            "median_ms": 515.0,
+            "samples_ms": [
+              493.1,
+              555.7,
+              523.0,
+              445.1,
+              515.0
+            ],
+            "digest": "84cd3875686d"
+          },
+          "q2": {
+            "median_ms": 73.5,
+            "samples_ms": [
+              68.0,
+              68.4,
+              73.5,
+              73.6,
+              86.7
+            ],
+            "digest": "7ced8c09ea40"
+          },
+          "q3": {
+            "median_ms": 469.7,
+            "samples_ms": [
+              599.7,
+              469.7,
+              484.7,
+              431.3,
+              428.2
+            ],
+            "digest": "78478a8e20b0"
+          },
+          "q4": {
+            "median_ms": 559.8,
+            "samples_ms": [
+              565.3,
+              548.9,
+              557.3,
+              559.8,
+              564.1
+            ],
+            "digest": "86c9662dfd85"
+          },
+          "q5": {
+            "median_ms": 261.7,
+            "samples_ms": [
+              266.0,
+              261.7,
+              250.4,
+              245.7,
+              396.4
+            ],
+            "digest": "b2b06ff6ca3a"
+          }
+        }
+      },
+      "duckdb": {
+        "naive_snappy": {
+          "q1": {
+            "median_ms": 348.2,
+            "samples_ms": [
+              396.8,
+              471.2,
+              348.2,
+              324.2,
+              341.7
+            ],
+            "digest": "84cd3875686d"
+          },
+          "q2": {
+            "median_ms": 17.6,
+            "samples_ms": [
+              13.8,
+              18.8,
+              19.1,
+              16.0,
+              17.6
+            ],
+            "digest": "9e3ac4f5cde3"
+          },
+          "q3": {
+            "median_ms": 438.9,
+            "samples_ms": [
+              455.2,
+              438.9,
+              671.0,
+              319.1,
+              320.8
+            ],
+            "digest": "78478a8e20b0"
+          },
+          "q4": {
+            "median_ms": 477.6,
+            "samples_ms": [
+              477.6,
+              325.2,
+              395.9,
+              775.3,
+              506.4
+            ],
+            "digest": "86c9662dfd85"
+          },
+          "q5": {
+            "median_ms": 173.0,
+            "samples_ms": [
+              173.0,
+              141.6,
+              381.7,
+              158.0,
+              209.3
+            ],
+            "digest": "0b1f8a6d48be"
+          }
+        },
+        "zstd": {
+          "q1": {
+            "median_ms": 554.3,
+            "samples_ms": [
+              566.2,
+              554.3,
+              510.8,
+              547.4,
+              658.9
+            ],
+            "digest": "84cd3875686d"
+          },
+          "q2": {
+            "median_ms": 26.4,
+            "samples_ms": [
+              22.6,
+              30.3,
+              47.7,
+              26.4,
+              25.5
+            ],
+            "digest": "9e3ac4f5cde3"
+          },
+          "q3": {
+            "median_ms": 640.5,
+            "samples_ms": [
+              1283.9,
+              514.2,
+              640.5,
+              580.2,
+              1139.4
+            ],
+            "digest": "78478a8e20b0"
+          },
+          "q4": {
+            "median_ms": 1305.6,
+            "samples_ms": [
+              1305.6,
+              1338.4,
+              1320.2,
+              664.6,
+              936.8
+            ],
+            "digest": "86c9662dfd85"
+          },
+          "q5": {
+            "median_ms": 201.2,
+            "samples_ms": [
+              201.2,
+              241.2,
+              235.1,
+              156.9,
+              162.3
+            ],
+            "digest": "0b1f8a6d48be"
+          }
+        },
+        "zstd_tuned": {
+          "q1": {
+            "median_ms": 43.1,
+            "samples_ms": [
+              40.1,
+              43.1,
+              43.9,
+              45.3,
+              43.0
+            ],
+            "digest": "84cd3875686d"
+          },
+          "q2": {
+            "median_ms": 8.5,
+            "samples_ms": [
+              8.1,
+              8.3,
+              8.5,
+              9.2,
+              10.1
+            ],
+            "digest": "9e3ac4f5cde3"
+          },
+          "q3": {
+            "median_ms": 64.5,
+            "samples_ms": [
+              66.1,
+              64.5,
+              55.3,
+              61.8,
+              72.2
+            ],
+            "digest": "78478a8e20b0"
+          },
+          "q4": {
+            "median_ms": 190.9,
+            "samples_ms": [
+              179.4,
+              197.7,
+              201.8,
+              187.4,
+              190.9
+            ],
+            "digest": "86c9662dfd85"
+          },
+          "q5": {
+            "median_ms": 26.2,
+            "samples_ms": [
+              21.6,
+              29.4,
+              28.9,
+              26.2,
+              26.1
+            ],
+            "digest": "0b1f8a6d48be"
+          }
+        },
+        "zstd_sorted": {
+          "q1": {
+            "median_ms": 8.4,
+            "samples_ms": [
+              8.5,
+              8.4,
+              8.8,
+              7.9,
+              7.6
+            ],
+            "digest": "84cd3875686d"
+          },
+          "q2": {
+            "median_ms": 6.2,
+            "samples_ms": [
+              6.1,
+              5.7,
+              7.2,
+              6.2,
+              6.7
+            ],
+            "digest": "9e3ac4f5cde3"
+          },
+          "q3": {
+            "median_ms": 61.0,
+            "samples_ms": [
+              58.7,
+              64.5,
+              63.6,
+              61.0,
+              56.8
+            ],
+            "digest": "78478a8e20b0"
+          },
+          "q4": {
+            "median_ms": 174.5,
+            "samples_ms": [
+              173.1,
+              180.4,
+              174.5,
+              192.6,
+              156.9
+            ],
+            "digest": "86c9662dfd85"
+          },
+          "q5": {
+            "median_ms": 25.0,
+            "samples_ms": [
+              25.5,
+              21.8,
+              22.1,
+              26.4,
+              25.0
+            ],
+            "digest": "0b1f8a6d48be"
+          }
+        },
+        "compacted": {
+          "q1": {
+            "median_ms": 8.1,
+            "samples_ms": [
+              8.1,
+              8.3,
+              8.1,
+              7.9,
+              8.0
+            ],
+            "digest": "84cd3875686d"
+          },
+          "q2": {
+            "median_ms": 6.0,
+            "samples_ms": [
+              7.3,
+              6.0,
+              5.5,
+              5.2,
+              7.0
+            ],
+            "digest": "9e3ac4f5cde3"
+          },
+          "q3": {
+            "median_ms": 65.9,
+            "samples_ms": [
+              59.2,
+              66.8,
+              61.6,
+              71.2,
+              65.9
+            ],
+            "digest": "78478a8e20b0"
+          },
+          "q4": {
+            "median_ms": 178.3,
+            "samples_ms": [
+              180.3,
+              178.3,
+              179.2,
+              175.2,
+              167.2
+            ],
+            "digest": "86c9662dfd85"
+          },
+          "q5": {
+            "median_ms": 23.4,
+            "samples_ms": [
+              23.4,
+              23.9,
+              17.5,
+              25.6,
+              23.2
+            ],
+            "digest": "0b1f8a6d48be"
+          }
+        },
+        "zorder": {
+          "q1": {
+            "median_ms": 46.0,
+            "samples_ms": [
+              46.0,
+              46.7,
+              49.3,
+              44.2,
+              45.2
+            ],
+            "digest": "84cd3875686d"
+          },
+          "q2": {
+            "median_ms": 4.7,
+            "samples_ms": [
+              4.8,
+              4.9,
+              4.7,
+              4.1,
+              4.6
+            ],
+            "digest": "9e3ac4f5cde3"
+          },
+          "q3": {
+            "median_ms": 63.8,
+            "samples_ms": [
+              63.8,
+              59.5,
+              57.9,
+              71.9,
+              69.7
+            ],
+            "digest": "78478a8e20b0"
+          },
+          "q4": {
+            "median_ms": 190.7,
+            "samples_ms": [
+              196.0,
+              176.2,
+              190.7,
+              191.7,
+              188.3
+            ],
+            "digest": "86c9662dfd85"
+          },
+          "q5": {
+            "median_ms": 23.5,
+            "samples_ms": [
+              23.5,
+              23.3,
+              25.5,
+              23.1,
+              26.9
+            ],
+            "digest": "0b1f8a6d48be"
+          }
+        }
+      }
+    }
+  },
+  "layouts": [
+    {
+      "name": "naive_snappy",
+      "title": "Naive (snappy, small files)",
+      "description": "Baseline. Rows arrive in random order across 240 writer tasks, each task writes a file into every day partition. Snappy codec, default Parquet settings. This is what an untuned streaming or many-writer ingest leaves behind.",
+      "table": "lab.db.events_naive_snappy",
+      "config": {
+        "codec_final": "snappy",
+        "distribution": "random",
+        "local_sort": [],
+        "rewrite": null,
+        "rewrite_sort_order": null,
+        "target_file_mb": 512,
+        "row_group_mb": 128
+      },
+      "stats": {
+        "data_files": 7200,
+        "data_bytes": 1185516819,
+        "records": 25000000,
+        "avg_file_bytes": 164655,
+        "min_file_bytes": 131538,
+        "max_file_bytes": 183460,
+        "disk_parquet_files": 7200,
+        "disk_data_bytes": 1185516819,
+        "metadata_bytes": 1085230
+      },
+      "stats_before_rewrite": null,
+      "write_seconds": 40.14,
+      "rewrite_seconds": null,
+      "storage_saved_pct": 0.0,
+      "compression_ratio_vs_raw_csv": 4.46,
+      "extrapolation_1pb": {
+        "tb": 1024.0,
+        "s3_usd_month": 22583,
+        "s3_usd_month_saved": 0
+      },
+      "latency": {
+        "spark": {
+          "q1": 2459.8,
+          "q2": 140.0,
+          "q3": 2834.6,
+          "q4": 4199.7,
+          "q5": 524.9
+        },
+        "duckdb": {
+          "q1": 348.2,
+          "q2": 17.6,
+          "q3": 438.9,
+          "q4": 477.6,
+          "q5": 173.0
+        }
+      },
+      "speedup": {
+        "spark": {
+          "q1": 1.0,
+          "q2": 1.0,
+          "q3": 1.0,
+          "q4": 1.0,
+          "q5": 1.0,
+          "geomean": 1.0
+        },
+        "duckdb": {
+          "q1": 1.0,
+          "q2": 1.0,
+          "q3": 1.0,
+          "q4": 1.0,
+          "q5": 1.0,
+          "geomean": 1.0
+        }
+      }
+    },
+    {
+      "name": "zstd",
+      "title": "Codec only (zstd)",
+      "description": "Same file layout as the baseline, only the codec changes to zstd (level 3). Isolates what the codec alone buys.",
+      "table": "lab.db.events_zstd",
+      "config": {
+        "codec_final": "zstd",
+        "distribution": "random",
+        "local_sort": [],
+        "rewrite": null,
+        "rewrite_sort_order": null,
+        "target_file_mb": 512,
+        "row_group_mb": 128
+      },
+      "stats": {
+        "data_files": 7200,
+        "data_bytes": 842995441,
+        "records": 25000000,
+        "avg_file_bytes": 117082,
+        "min_file_bytes": 94002,
+        "max_file_bytes": 130257,
+        "disk_parquet_files": 7200,
+        "disk_data_bytes": 842995441,
+        "metadata_bytes": 1082192
+      },
+      "stats_before_rewrite": null,
+      "write_seconds": 43.65,
+      "rewrite_seconds": null,
+      "storage_saved_pct": 28.9,
+      "compression_ratio_vs_raw_csv": 6.27,
+      "extrapolation_1pb": {
+        "tb": 728.1,
+        "s3_usd_month": 16221,
+        "s3_usd_month_saved": 6362
+      },
+      "latency": {
+        "spark": {
+          "q1": 3176.3,
+          "q2": 117.0,
+          "q3": 3516.1,
+          "q4": 5034.7,
+          "q5": 544.3
+        },
+        "duckdb": {
+          "q1": 554.3,
+          "q2": 26.4,
+          "q3": 640.5,
+          "q4": 1305.6,
+          "q5": 201.2
+        }
+      },
+      "speedup": {
+        "spark": {
+          "q1": 0.77,
+          "q2": 1.2,
+          "q3": 0.81,
+          "q4": 0.83,
+          "q5": 0.96,
+          "geomean": 0.9
+        },
+        "duckdb": {
+          "q1": 0.63,
+          "q2": 0.67,
+          "q3": 0.69,
+          "q4": 0.37,
+          "q5": 0.86,
+          "geomean": 0.62
+        }
+      }
+    },
+    {
+      "name": "zstd_tuned",
+      "title": "zstd + file sizing",
+      "description": "zstd plus hash distribution by partition, so one writer owns each day: one large file per day (target 512 MB) instead of thousands of small ones. Row groups are 8 MB so each file still has several (see README: sizes are scaled to the demo data volume).",
+      "table": "lab.db.events_zstd_tuned",
+      "config": {
+        "codec_final": "zstd",
+        "distribution": "hash",
+        "local_sort": [],
+        "rewrite": null,
+        "rewrite_sort_order": null,
+        "target_file_mb": 512,
+        "row_group_mb": 8
+      },
+      "stats": {
+        "data_files": 30,
+        "data_bytes": 677778604,
+        "records": 25000000,
+        "avg_file_bytes": 22592620,
+        "min_file_bytes": 18695075,
+        "max_file_bytes": 24057734,
+        "disk_parquet_files": 30,
+        "disk_data_bytes": 677778604,
+        "metadata_bytes": 26381
+      },
+      "stats_before_rewrite": null,
+      "write_seconds": 21.1,
+      "rewrite_seconds": null,
+      "storage_saved_pct": 42.8,
+      "compression_ratio_vs_raw_csv": 7.8,
+      "extrapolation_1pb": {
+        "tb": 585.4,
+        "s3_usd_month": 13152,
+        "s3_usd_month_saved": 9431
+      },
+      "latency": {
+        "spark": {
+          "q1": 426.1,
+          "q2": 75.1,
+          "q3": 415.4,
+          "q4": 599.2,
+          "q5": 263.0
+        },
+        "duckdb": {
+          "q1": 43.1,
+          "q2": 8.5,
+          "q3": 64.5,
+          "q4": 190.9,
+          "q5": 26.2
+        }
+      },
+      "speedup": {
+        "spark": {
+          "q1": 5.77,
+          "q2": 1.86,
+          "q3": 6.82,
+          "q4": 7.01,
+          "q5": 2.0,
+          "geomean": 4.0
+        },
+        "duckdb": {
+          "q1": 8.08,
+          "q2": 2.07,
+          "q3": 6.8,
+          "q4": 2.5,
+          "q5": 6.6,
+          "geomean": 4.52
+        }
+      }
+    },
+    {
+      "name": "zstd_sorted",
+      "title": "zstd + sorted (tenant, time)",
+      "description": "zstd + file sizing + rows sorted by (tenant_id, event_ts) inside each day partition. Similar values sit next to each other, so dictionary and run-length encoding work better and Parquet min/max stats let engines skip row groups for tenant filters.",
+      "table": "lab.db.events_zstd_sorted",
+      "config": {
+        "codec_final": "zstd",
+        "distribution": "hash",
+        "local_sort": [
+          "tenant_id",
+          "event_ts"
+        ],
+        "rewrite": null,
+        "rewrite_sort_order": null,
+        "target_file_mb": 512,
+        "row_group_mb": 8
+      },
+      "stats": {
+        "data_files": 30,
+        "data_bytes": 596571355,
+        "records": 25000000,
+        "avg_file_bytes": 19885711,
+        "min_file_bytes": 16521196,
+        "max_file_bytes": 21202887,
+        "disk_parquet_files": 30,
+        "disk_data_bytes": 596571355,
+        "metadata_bytes": 26828
+      },
+      "stats_before_rewrite": null,
+      "write_seconds": 46.74,
+      "rewrite_seconds": null,
+      "storage_saved_pct": 49.7,
+      "compression_ratio_vs_raw_csv": 8.86,
+      "extrapolation_1pb": {
+        "tb": 515.3,
+        "s3_usd_month": 11644,
+        "s3_usd_month_saved": 10939
+      },
+      "latency": {
+        "spark": {
+          "q1": 216.1,
+          "q2": 75.8,
+          "q3": 415.3,
+          "q4": 576.6,
+          "q5": 305.7
+        },
+        "duckdb": {
+          "q1": 8.4,
+          "q2": 6.2,
+          "q3": 61.0,
+          "q4": 174.5,
+          "q5": 25.0
+        }
+      },
+      "speedup": {
+        "spark": {
+          "q1": 11.38,
+          "q2": 1.85,
+          "q3": 6.83,
+          "q4": 7.28,
+          "q5": 1.72,
+          "geomean": 4.48
+        },
+        "duckdb": {
+          "q1": 41.45,
+          "q2": 2.84,
+          "q3": 7.2,
+          "q4": 2.74,
+          "q5": 6.92,
+          "geomean": 6.94
+        }
+      }
+    },
+    {
+      "name": "compacted",
+      "title": "Naive, then compacted",
+      "description": "Start from the naive baseline table, then run Iceberg rewrite_data_files (sort strategy, zstd, 512 MB target) and expire old snapshots. Shows how far maintenance alone can fix an existing bad table, without re-ingesting.",
+      "table": "lab.db.events_compacted",
+      "config": {
+        "codec_final": "zstd",
+        "distribution": "random",
+        "local_sort": [],
+        "rewrite": "sort",
+        "rewrite_sort_order": "tenant_id ASC NULLS LAST, event_ts ASC NULLS LAST",
+        "target_file_mb": 512,
+        "row_group_mb": 8
+      },
+      "stats": {
+        "data_files": 30,
+        "data_bytes": 596571363,
+        "records": 25000000,
+        "avg_file_bytes": 19885712,
+        "min_file_bytes": 16521196,
+        "max_file_bytes": 21202887,
+        "disk_parquet_files": 30,
+        "disk_data_bytes": 596571363,
+        "metadata_bytes": 1112363
+      },
+      "stats_before_rewrite": {
+        "data_files": 7200,
+        "data_bytes": 1185516819,
+        "records": 25000000,
+        "avg_file_bytes": 164655,
+        "min_file_bytes": 131538,
+        "max_file_bytes": 183460,
+        "disk_parquet_files": 7200,
+        "disk_data_bytes": 1185516819,
+        "metadata_bytes": 1085015
+      },
+      "write_seconds": 28.98,
+      "rewrite_seconds": 16.76,
+      "storage_saved_pct": 49.7,
+      "compression_ratio_vs_raw_csv": 8.86,
+      "extrapolation_1pb": {
+        "tb": 515.3,
+        "s3_usd_month": 11644,
+        "s3_usd_month_saved": 10939
+      },
+      "latency": {
+        "spark": {
+          "q1": 272.2,
+          "q2": 113.6,
+          "q3": 626.8,
+          "q4": 822.0,
+          "q5": 279.5
+        },
+        "duckdb": {
+          "q1": 8.1,
+          "q2": 6.0,
+          "q3": 65.9,
+          "q4": 178.3,
+          "q5": 23.4
+        }
+      },
+      "speedup": {
+        "spark": {
+          "q1": 9.04,
+          "q2": 1.23,
+          "q3": 4.52,
+          "q4": 5.11,
+          "q5": 1.88,
+          "geomean": 3.44
+        },
+        "duckdb": {
+          "q1": 42.99,
+          "q2": 2.93,
+          "q3": 6.66,
+          "q4": 2.68,
+          "q5": 7.39,
+          "geomean": 6.98
+        }
+      }
+    },
+    {
+      "name": "zorder",
+      "title": "Naive, then Z-ordered",
+      "description": "Start from the naive baseline, then rewrite with a Z-order curve on (tenant_id, event_ts). Interleaves both columns so filters on either one can skip data, at the cost of a slightly weaker sort on each.",
+      "table": "lab.db.events_zorder",
+      "config": {
+        "codec_final": "zstd",
+        "distribution": "random",
+        "local_sort": [],
+        "rewrite": "sort",
+        "rewrite_sort_order": "zorder(tenant_id, event_ts)",
+        "target_file_mb": 512,
+        "row_group_mb": 8
+      },
+      "stats": {
+        "data_files": 30,
+        "data_bytes": 658234277,
+        "records": 25000000,
+        "avg_file_bytes": 21941142,
+        "min_file_bytes": 18177888,
+        "max_file_bytes": 23359503,
+        "disk_parquet_files": 30,
+        "disk_data_bytes": 658234277,
+        "metadata_bytes": 1110709
+      },
+      "stats_before_rewrite": {
+        "data_files": 7200,
+        "data_bytes": 1185516819,
+        "records": 25000000,
+        "avg_file_bytes": 164655,
+        "min_file_bytes": 131538,
+        "max_file_bytes": 183460,
+        "disk_parquet_files": 7200,
+        "disk_data_bytes": 1185516819,
+        "metadata_bytes": 1082446
+      },
+      "write_seconds": 37.91,
+      "rewrite_seconds": 17.83,
+      "storage_saved_pct": 44.5,
+      "compression_ratio_vs_raw_csv": 8.03,
+      "extrapolation_1pb": {
+        "tb": 568.6,
+        "s3_usd_month": 12789,
+        "s3_usd_month_saved": 9794
+      },
+      "latency": {
+        "spark": {
+          "q1": 515.0,
+          "q2": 73.5,
+          "q3": 469.7,
+          "q4": 559.8,
+          "q5": 261.7
+        },
+        "duckdb": {
+          "q1": 46.0,
+          "q2": 4.7,
+          "q3": 63.8,
+          "q4": 190.7,
+          "q5": 23.5
+        }
+      },
+      "speedup": {
+        "spark": {
+          "q1": 4.78,
+          "q2": 1.9,
+          "q3": 6.03,
+          "q4": 7.5,
+          "q5": 2.01,
+          "geomean": 3.83
+        },
+        "duckdb": {
+          "q1": 7.57,
+          "q2": 3.74,
+          "q3": 6.88,
+          "q4": 2.5,
+          "q5": 7.36,
+          "geomean": 5.14
+        }
+      }
+    }
+  ],
+  "headline": {
+    "best_storage_layout": "zstd_sorted",
+    "best_storage_saved_pct": 49.7,
+    "fastest_layout_by_engine": {
+      "spark": "zstd_sorted",
+      "duckdb": "compacted"
+    },
+    "fastest_geomean_speedup": {
+      "spark": 4.48,
+      "duckdb": 6.98
+    },
+    "s3_usd_month_saved_at_1pb": 10939
+  },
+  "pricing_note": "Extrapolation, not a measurement: assumes the naive layout holds 1 PB and every other layout keeps the byte ratio measured here; S3 Standard us-east-1 tiered list price ($0.023/$0.022/$0.021 per GB-month). Ignores request, egress and compute costs."
+}
