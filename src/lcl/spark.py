@@ -30,6 +30,12 @@ def get_spark(app: str = "lakehouse-cost-lab", cores: str | None = None, memory:
         .config("spark.sql.adaptive.enabled", "true")
         .config("spark.ui.enabled", "false")
         .config("spark.appStateStore.asyncTracking.enable", "false")
+        # Iceberg's Arrow-based vectorized Parquet reader corrupted JVM memory
+        # (SIGSEGV in C1-compiled VectorizedDictionaryEncodedParquetValuesReader)
+        # on macOS 27 / arm64 with both JDK 17 and 21. The row-based reader is
+        # stable; it is slower in absolute terms but the same for every layout.
+        .config("spark.sql.iceberg.vectorization.enabled",
+                os.environ.get("LCL_ICEBERG_VECTORIZATION", "false"))
         .config("spark.driver.extraJavaOptions", "-XX:+UseG1GC")
     )
     spark = builder.getOrCreate()
