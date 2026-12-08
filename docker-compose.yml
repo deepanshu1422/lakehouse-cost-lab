@@ -62,7 +62,7 @@ services:
   airflow-webserver:
     <<: *airflow
     command: webserver
-    ports: ["8080:8080"]
+    ports: ["${AIRFLOW_PORT:-8080}:8080"]
     restart: unless-stopped
     depends_on:
       airflow-init: { condition: service_completed_successfully }
@@ -79,7 +79,7 @@ services:
       - ./src:/opt/lcl/src
       - ./api:/opt/lcl/api
       - ./results:/opt/lcl/results:ro
-    ports: ["8000:8000"]
+    ports: ["${API_PORT:-8000}:8000"]
     depends_on: []
 
 volumes:
