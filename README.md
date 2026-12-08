@@ -156,6 +156,10 @@ to change it). Airflow UI: http://localhost:8080 (admin / admin). Re-trigger fro
 the UI with params `rows`, `repeats`, `force`. The Docker run writes its results to
 the `lcl-data` volume, so it never overwrites the committed `results/`.
 
+Verified on Docker (colima, arm64): with `LCL_ROWS=500000` the run finished in
+about 2.5 minutes with all 11 tasks `success`. If ports 8080/8000 are taken, set
+`AIRFLOW_PORT` / `API_PORT`.
+
 DAG design:
 
 - **Idempotent tasks.** Each ingest/compact task writes a marker holding a
