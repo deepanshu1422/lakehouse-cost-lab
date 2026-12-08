@@ -63,7 +63,7 @@ function HBars({ rows, log = false, caption }: { rows: BarRow[]; log?: boolean; 
           <div className="hbar-label">{r.label}</div>
           <div className="hbar-track">
             <div className={`hbar-fill${r.muted ? " muted" : ""}${r.best ? " best" : ""}`}
-              style={{ width: `${Math.max(1.5, scale(r.value))}%` }} />
+              style={{ width: `calc((100% - 132px) * ${Math.max(1.5, scale(r.value)) / 100})` }} />
             <span className="hbar-value">
               {r.text}
               {r.note && <span className="hbar-note"> · {r.note}</span>}
@@ -364,7 +364,7 @@ function Extrapolation() {
 function HowItWorks() {
   const items: [string, string][] = [
     ["Same data, six layouts", "A seeded generator writes 25M skewed clickstream events (Zipf tenants and users, diurnal traffic, a JSON payload column) as CSV. A PySpark job loads the identical rows into six Iceberg tables that differ only in physical layout."],
-    ["Codec", "zstd vs snappy on the same small files isolates what the codec alone buys. zstd costs a little CPU on write and read and is the usual default for cold and warm lakehouse data."],
+    ["Codec", "zstd vs snappy on the same small files isolates what the codec alone buys: 29% fewer bytes here, but slower decoding made queries on the small-files table slower. Codec helps storage; layout is what makes queries fast."],
     ["File sizing", "The naive write mimics many writers appending at once: 240 tasks each drop a file into each of 30 day partitions. Clustering rows by partition before the write gives one file per day. Fewer files means less per-file footprint (footers, dictionaries, per-file compression restarts) and far less open/plan overhead at read time."],
     ["Sort order", "Sorting by (tenant_id, event_ts) inside each day puts similar values next to each other, so dictionary and run-length encoding shrink the data further, and Parquet min/max stats let readers skip row groups for a tenant filter."],
     ["Compaction", "Most real tables are already badly laid out. rewrite_data_files (sort strategy, zstd) followed by expire_snapshots repairs the naive table in place, without re-ingesting, and reaches the same size as writing it well up front."],
