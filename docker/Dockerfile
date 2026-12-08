@@ -15,7 +15,8 @@ ENV LCL_ICEBERG_JAR=/opt/jars/iceberg-spark-runtime.jar \
     LCL_ICEBERG_VERSION=${ICEBERG_VERSION}
 
 USER airflow
-# Pin against Airflow's constraints so pip does not upgrade Airflow's own deps.
+# Pin against Airflow's constraints so pip does not upgrade Airflow's own deps
+# (the constraints file also pins the exact pyspark 3.5.x).
 RUN pip install --no-cache-dir \
     --constraint "https://raw.githubusercontent.com/apache/airflow/constraints-2.10.4/constraints-3.11.txt" \
-    "pyspark==3.5.5" "duckdb" "pyarrow" "numpy" "fastapi" "uvicorn"
+    "pyspark>=3.5,<3.6" "duckdb" "pyarrow" "numpy" "fastapi" "uvicorn"
