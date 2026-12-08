@@ -242,9 +242,10 @@ remember.
   larger, not smaller.
 - **Spark uses Iceberg's row-based Parquet reader.** The vectorized (Arrow) reader
   crashed the JVM with a SIGSEGV during C1 compilation of
-  `VectorizedDictionaryEncodedParquetValuesReader` on macOS 27 / arm64, with both
-  JDK 17 and JDK 21. It is disabled for the published run (`LCL_ICEBERG_VECTORIZATION=false`
-  is the default; CI on Linux turns it back on). Same reader for every layout, so
+  `VectorizedDictionaryEncodedParquetValuesReader` on macOS 27 / arm64 (JDK 17 and
+  21), and the same JVM crash showed up on the ubuntu/x86_64 CI runner (Temurin 17).
+  It is disabled by default (`LCL_ICEBERG_VECTORIZATION=false`) for the published
+  run and in CI. Same reader for every layout, so
   the comparison is fair, but absolute Spark latencies are higher than they would be.
 - **Warm cache.** The dataset fits in RAM and the OS page cache is warm after the
   warm-up run. Cold-cache numbers would be slower everywhere.

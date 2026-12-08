@@ -26,4 +26,5 @@ where = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]  # so tests can import the api/ package
 markers = ["spark: needs a JVM + pyspark (slow)"]

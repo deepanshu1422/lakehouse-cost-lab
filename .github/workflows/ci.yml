@@ -28,9 +28,9 @@ jobs:
           path: ~/.ivy2
           key: ivy-iceberg-1.7.1-spark-3.5
       - run: pip install -e '.[dev,api,spark]'
+      # Iceberg's vectorized reader is left off here too: it also SIGSEGVs the
+      # JVM on ubuntu/x86_64 Temurin 17 (same failure as on macOS arm64).
       - run: pytest -q -m spark
-        env:
-          LCL_ICEBERG_VECTORIZATION: "true"
 
   dag-parse:
     runs-on: ubuntu-latest
