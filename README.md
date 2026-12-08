@@ -1,5 +1,7 @@
 # Lakehouse Cost Lab
 
+**Live demo:** https://lakehouse-cost-lab.vercel.app · **Video walkthrough (2 min):** https://youtu.be/0akbhSvV_yk
+
 **How much of a lakehouse bill is just file layout?** This project writes the same
 25 million clickstream events into Apache Iceberg six different ways, then measures
 bytes on disk, file counts and query latency (Spark and DuckDB) for each layout.
